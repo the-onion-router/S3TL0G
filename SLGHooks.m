@@ -1,4 +1,3 @@
-objc
 #import "SLGHooks.h"
 #import "SLGMediaSource.h"
 #import "SLGFileWriter.h"
