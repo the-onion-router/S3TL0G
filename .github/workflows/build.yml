@@ -1,0 +1,49 @@
+yaml
+name: build
+
+on:
+push:
+branches: [ main ]
+workflow_dispatch:
+
+jobs:
+build:
+runs-on: macos-15
+timeout-minutes: 20
+
+steps:
+- name: Checkout
+uses: actions/checkout@v5
+
+- name: Setup Theos
+run: |
+brew install ldid xz
+export THEOS="$RUNNER_TEMP/theos"
+git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+echo "$THEOS/bin" >> "$GITHUB_PATH"
+echo "SdkRoot=$(xcrun --sdk iphoneos --show-sdk-path)" >> "$GITHUB_ENV"
+
+- name: Build
+run: |
+set -o pipefail
+make clean 2>&1 | tee build.log
+make DEBUG=1 SIGN=0 2>&1 | tee -a build.log
+
+- name: Upload log
+if: always()
+uses: actions/upload-artifact@v4
+with:
+name: build-log
+path: build.log
+if-no-files-found: warn
+retention-days: 7
+
+- name: Upload dylib
+if: success()
+uses: actions/upload-artifact@v4
+with:
+name: SetlogMedia-dylib
+path: .theos/obj/debug/SetlogMedia.dylib
+if-no-files-found: error
+retention-days: 7
