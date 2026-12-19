@@ -1,4 +1,3 @@
-objc
 #import "SLGHooks.h"
 #import "SLGUI.h"
 #import <objc/runtime.h>
