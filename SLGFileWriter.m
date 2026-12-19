@@ -1,4 +1,3 @@
-objc
 #import "SLGFileWriter.h"
 
 #ifndef SLG_DEBUG
