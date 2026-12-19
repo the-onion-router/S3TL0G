@@ -1,0 +1,9 @@
+Package: gg.superbot.setlogmedia
+Name: SetlogMedia
+Version: 2.2.0
+Architecture: iphoneos-arm64
+Description: 撮影画面に動画/画像を置いて Setlog 自身に録画させる
+Maintainer: superbot
+Author: superbot
+Section: Tweaks
+Depends: firmware (>= 14.0)
