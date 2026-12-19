@@ -1,4 +1,3 @@
-objc
 #import "SLGUI.h"
 #import "SLGMediaSource.h"
 #import <AVFoundation/AVFoundation.h>
