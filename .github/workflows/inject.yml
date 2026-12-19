@@ -1,54 +1,41 @@
 name: inject
-
 on:
 workflow_dispatch:
 inputs:
 ipa_url:
-description: "Setlog IPA の直リンクURL（https://...）"
+description: Setlog IPA direct URL
 required: true
-
 jobs:
 inject:
 runs-on: macos-15
 timeout-minutes: 30
-
 steps:
-- name: Checkout
-uses: actions/checkout@v5
-- name: Setup Theos
-
-run: |
-brew install ldid xz
-export THEOS="$RUNNER_TEMP/theos"
-git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
-echo "THEOS=$THEOS" >> "$GITHUB_ENV"
-echo "$THEOS/bin" >> "$GITHUB_PATH"
-echo "SdkRoot=$(xcrun --sdk iphoneos --show-sdk-path)" >> "$GITHUB_ENV"
-
-- name: Setup insert_dylib
-run: |
-git clone --depth 1 https://github.com/tyilo/insert_dylib
-cd insert_dylib
-xcodebuild -project insert_dylib.xcodeproj -configuration Release
-sudo cp build/Release/insert_dylib /usr/local/bin/
-
-- name: Build dylib
-run: |
-set -o pipefail
-make clean
-make DEBUG=1 SIGN=0
-
-- name: Download IPA
-run: |
-curl -fL --retry 3 -o input.ipa "${{ inputs.ipa_url }}"
-file input.ipa
-
-- name: Inject
-run: |
-chmod +x inject.sh
-./inject.sh input.ipa .theos/obj/debug/SetlogMedia.dylib Setlog-tweaked.ipa
-
-- name: Upload IPA
+- uses: actions/checkout@v5
+- name: brew
+run: brew install ldid xz
+- name: theos
+run: git clone --recursive --depth 1 https://github.com/theos/theos.git "$RUNNER_TEMP/theos"
+- name: env
+run: echo "THEOS=$RUNNER_TEMP/theos" >> "$GITHUB_ENV"
+- name: path
+run: echo "$RUNNER_TEMP/theos/bin" >> "$GITHUB_PATH"
+- name: sdk
+run: echo "SdkRoot=$(xcrun --sdk iphoneos --show-sdk-path)" >> "$GITHUB_ENV"
+- name: tool
+run: git clone --depth 1 https://github.com/tyilo/insert_dylib
+- name: tool-build
+run: cd insert_dylib && xcodebuild -project insert_dylib.xcodeproj -configuration Release
+- name: tool-install
+run: sudo cp insert_dylib/build/Release/insert_dylib /usr/local/bin/
+- name: clean
+run: make clean
+- name: build
+run: make DEBUG=1 SIGN=0
+- name: download
+run: curl -fL --retry 3 -o input.ipa "${{ inputs.ipa_url }}"
+- name: inject
+run: chmod +x inject.sh && ./inject.sh input.ipa .theos/obj/debug/SetlogMedia.dylib Setlog-tweaked.ipa
+- name: upload
 uses: actions/upload-artifact@v4
 with:
 name: Setlog-tweaked
