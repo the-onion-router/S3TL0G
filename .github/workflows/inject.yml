@@ -16,6 +16,7 @@ steps:
 - name: Checkout
 uses: actions/checkout@v5
 - name: Setup Theos
+
 run: |
 brew install ldid xz
 export THEOS="$RUNNER_TEMP/theos"
