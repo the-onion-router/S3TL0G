@@ -1,4 +1,3 @@
-bash
 #!/usr/bin/env bash
 # usage: ./inject.sh <input.ipa> <SetlogMedia.dylib> [out.ipa]
 set -euo pipefail
