@@ -1,4 +1,3 @@
-objc
 #import "SLGMediaSource.h"
 #import <Accelerate/Accelerate.h>
 #import <ImageIO/ImageIO.h>
