@@ -280,6 +280,16 @@ static IMP SLGOrigAddOutput;
 static IMP SLGOrigSetDelegate;
 static IMP SLGOrigStartRecording;
 static IMP SLGOrigCaptureStill;
+static IMP SLGOrigViewDidAppear;
+static IMP SLGOrigViewDidLayout;
+static IMP SLGOrigViewWillDisappear;
+static BOOL SLGAddOutputInstalled;
+static BOOL SLGSetDelegateInstalled;
+static BOOL SLGStartRecordingInstalled;
+static BOOL SLGCaptureStillInstalled;
+static BOOL SLGViewDidAppearInstalled;
+static BOOL SLGViewDidLayoutInstalled;
+static BOOL SLGViewWillDisappearInstalled;
 
 static void SLGAddOutput(AVCaptureSession *self, SEL _cmd, AVCaptureOutput *output) {
 if ([output isKindOfClass:[AVCaptureVideoDataOutput class]]) {
@@ -382,29 +392,89 @@ handler(sb, nil);
 CFRelease(sb);
 }
 
+#pragma mark - GUI hooks
+
+static void SLGViewDidAppear(UIViewController *self, SEL _cmd, BOOL animated) {
+if (SLGOrigViewDidAppear) {
+((void (*)(id, SEL, BOOL))SLGOrigViewDidAppear)(self, _cmd, animated);
+}
+[[SLGUI shared] attachToViewController:self];
+}
+
+static void SLGViewDidLayout(UIViewController *self, SEL _cmd) {
+if (SLGOrigViewDidLayout) ((void (*)(id, SEL))SLGOrigViewDidLayout)(self, _cmd);
+[[SLGUI shared] layoutForViewController:self];
+}
+
+static void SLGViewWillDisappear(UIViewController *self, SEL _cmd, BOOL animated) {
+[[SLGUI shared] detachFromViewController:self];
+if (SLGOrigViewWillDisappear) {
+((void (*)(id, SEL, BOOL))SLGOrigViewWillDisappear)(self, _cmd, animated);
+}
+}
+
 #pragma mark - 設置
 
-static void SLGInstall(Class cls, SEL sel, IMP imp, IMP *store) {
+static BOOL SLGInstall(Class cls, SEL sel, IMP imp, IMP *store, BOOL *installed) {
+if (*installed) return YES;
+if (!cls) return NO;
+
 Method m = class_getInstanceMethod(cls, sel);
 if (!m) {
 SLGLog(@"missing -[%@ %@]", NSStringFromClass(cls), NSStringFromSelector(sel));
-return;
+return NO;
 }
-*store = method_getImplementation(m);
-method_setImplementation(m, imp);
+*store = method_setImplementation(m, imp);
+*installed = YES;
+return YES;
 }
 
-void SLGInstallHooks(void) {
-static dispatch_once_t once;
-dispatch_once(&once, ^{
-SLGInstall([AVCaptureSession class], @selector(addOutput:), (IMP)SLGAddOutput, &SLGOrigAddOutput);
-SLGInstall([AVCaptureVideoDataOutput class],
-@selector(setSampleBufferDelegate:queue:), (IMP)SLGSetDelegate, &SLGOrigSetDelegate);
-SLGInstall([AVCaptureMovieFileOutput class],
-@selector(startRecordingToOutputFileURL:recordingDelegate:),
-(IMP)SLGStartRecording, &SLGOrigStartRecording);
-SLGInstall([AVCaptureStillImageOutput class],
-@selector(captureStillImageAsynchronouslyFromConnection:completionHandler:),
-(IMP)SLGCaptureStill, &SLGOrigCaptureStill);
+BOOL SLGInstallHooks(void) {
+BOOL complete = YES;
+complete &= SLGInstall([AVCaptureSession class], @selector(addOutput:),
+                       (IMP)SLGAddOutput, &SLGOrigAddOutput, &SLGAddOutputInstalled);
+complete &= SLGInstall([AVCaptureVideoDataOutput class],
+                       @selector(setSampleBufferDelegate:queue:),
+                       (IMP)SLGSetDelegate, &SLGOrigSetDelegate, &SLGSetDelegateInstalled);
+complete &= SLGInstall([AVCaptureMovieFileOutput class],
+                       @selector(startRecordingToOutputFileURL:recordingDelegate:),
+                       (IMP)SLGStartRecording, &SLGOrigStartRecording, &SLGStartRecordingInstalled);
+complete &= SLGInstall([AVCaptureStillImageOutput class],
+                       @selector(captureStillImageAsynchronouslyFromConnection:completionHandler:),
+                       (IMP)SLGCaptureStill, &SLGOrigCaptureStill, &SLGCaptureStillInstalled);
+complete &= SLGInstall([UIViewController class], @selector(viewDidAppear:),
+                       (IMP)SLGViewDidAppear, &SLGOrigViewDidAppear, &SLGViewDidAppearInstalled);
+complete &= SLGInstall([UIViewController class], @selector(viewDidLayoutSubviews),
+                       (IMP)SLGViewDidLayout, &SLGOrigViewDidLayout, &SLGViewDidLayoutInstalled);
+complete &= SLGInstall([UIViewController class], @selector(viewWillDisappear:),
+                       (IMP)SLGViewWillDisappear, &SLGOrigViewWillDisappear,
+                       &SLGViewWillDisappearInstalled);
+return complete;
+}
+
+static void SLGAttemptInstallHooks(void) {
+static NSUInteger retries = 0;
+if (SLGInstallHooks()) {
+SLGLog(@"hooks installed");
+return;
+}
+
+if (retries++ < 10) {
+SLGLog(@"hooks unavailable; retrying (%lu/10)", (unsigned long)retries);
+dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(NSEC_PER_SEC / 2)),
+               dispatch_get_main_queue(), ^{
+SLGAttemptInstallHooks();
+});
+} else {
+NSLog(@"[SetlogMedia] hooks could not be installed after 10 retries");
+}
+}
+
+__attribute__((constructor))
+static void SetlogMediaInit(void) {
+dispatch_async(dispatch_get_main_queue(), ^{
+@autoreleasepool {
+SLGAttemptInstallHooks();
+}
 });
 }

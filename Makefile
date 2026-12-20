@@ -3,9 +3,9 @@ ARCHS = arm64 arm64e
 INSTALL_TARGET_PROCESSES = Setlog
 
 TWEAK_NAME = SetlogMedia
-SetlogMedia_FILES = Tweak.xm SLGMediaSource.m SLGFileWriter.m SLGHooks.m SLGUI.m
-SetlogMedia_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-unused-parameter
-SetlogMedia_FRAMEWORKS = Foundation UIKit AVFoundation PhotosUI CoreMedia CoreVideo CoreImage VideoToolbox Accelerate ImageIO
+SetlogMedia_FILES = SLGHooks.m SLGMediaSource.m SLGFileWriter.m SLGUI.m
+SetlogMedia_CFLAGS = -fobjc-arc
+SetlogMedia_FRAMEWORKS = Foundation UIKit AVFoundation PhotosUI CoreMedia CoreVideo VideoToolbox
 SetlogMedia_LDFLAGS = -undefined dynamic_lookup
 
 ifeq ($(DEBUG),1)

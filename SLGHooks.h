@@ -6,7 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 extern "C" {
 #endif
 
-void SLGInstallHooks(void);
+/// フックを導入する。すべて張り終えたら YES、まだクラスが揃っていなければ NO。
+BOOL SLGInstallHooks(void);
 
 #ifdef __cplusplus
 }
