@@ -8,6 +8,8 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+
 #ifndef SLG_DEBUG
 #define SLG_DEBUG 0
 #endif
@@ -83,7 +85,9 @@ vImageConvert_ARGBToYpCbCr_GenerateConversion(kvImage_ARGBToYpCbCrMatrix_ITU_R_7
 kvImageARGB8888, kvImage420Yp8_CbCr8,
 kvImageNoFlags);
 
-vImage_Error err = vImageConvert_ARGB8888To420Yp8_CbCr8(&sb, &dy, &dc, &info, kvImageNoFlags);
+const uint8_t permuteMap[4] = {0, 1, 2, 3};
+vImage_Error err = vImageConvert_ARGB8888To420Yp8_CbCr8(
+&sb, &dy, &dc, &info, permuteMap, kvImageNoFlags);
 
 CVPixelBufferUnlockBaseAddress(dst, 0);
 CVPixelBufferUnlockBaseAddress(src, kCVPixelBufferLock_ReadOnly);
@@ -301,7 +305,7 @@ SLGVideoTap *tap = [SLGVideoTap new];
 tap.original = current;
 tap.output = vo;
 objc_setAssociatedObject(vo, &kSLGTapKey, tap, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-vo.sampleBufferDelegate = tap;
+[vo setSampleBufferDelegate:tap queue:dispatch_get_main_queue()];
 }
 
 SLGLog(@"addOutput: AVCaptureVideoDataOutput (realtime)");
@@ -377,8 +381,7 @@ if (!pb) {
 return;
 }
 
-CMFormatDescriptionRef fmt =
-(__bridge CMFormatDescriptionRef)connection.inputPorts.firstObject.formatDescription;
+CMFormatDescriptionRef fmt = connection.inputPorts.firstObject.formatDescription;
 CMSampleBufferRef sb = SLGStillSampleBuffer(pb, fmt);
 CVPixelBufferRelease(pb);
 
