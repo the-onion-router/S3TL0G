@@ -235,7 +235,7 @@ break;
 [vinput markAsFinished];
 
 if (areader && ainput) {
-while (aout.status == AVAssetReaderStatusReading) {
+while (areader.status == AVAssetReaderStatusReading) {
 CMSampleBufferRef sb = [aout copyNextSampleBuffer];
 if (!sb) break;
 

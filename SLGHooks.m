@@ -83,7 +83,9 @@ vImageConvert_ARGBToYpCbCr_GenerateConversion(kvImage_ARGBToYpCbCrMatrix_ITU_R_7
 kvImageARGB8888, kvImage420Yp8_CbCr8,
 kvImageNoFlags);
 
-vImage_Error err = vImageConvert_ARGB8888To420Yp8_CbCr8(&sb, &dy, &dc, &info, kvImageNoFlags);
+const uint8_t permuteMap[4] = {3, 2, 1, 0};
+vImage_Error err = vImageConvert_ARGB8888To420Yp8_CbCr8(&sb, &dy, &dc, &info,
+permuteMap, kvImageNoFlags);
 
 CVPixelBufferUnlockBaseAddress(dst, 0);
 CVPixelBufferUnlockBaseAddress(src, kCVPixelBufferLock_ReadOnly);
@@ -281,17 +283,17 @@ static IMP SLGOrigSetDelegate;
 static IMP SLGOrigStartRecording;
 static IMP SLGOrigCaptureStill;
 
+static void SLGSetDelegate(AVCaptureVideoDataOutput *self, SEL _cmd,
+id delegate, dispatch_queue_t queue);
+
 static void SLGAddOutput(AVCaptureSession *self, SEL _cmd, AVCaptureOutput *output) {
 if ([output isKindOfClass:[AVCaptureVideoDataOutput class]]) {
 AVCaptureVideoDataOutput *vo = (AVCaptureVideoDataOutput *)output;
 id current = vo.sampleBufferDelegate;
 
 if (current && ![current isKindOfClass:[SLGVideoTap class]]) {
-SLGVideoTap *tap = [SLGVideoTap new];
-tap.original = current;
-tap.output = vo;
-objc_setAssociatedObject(vo, &kSLGTapKey, tap, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-vo.sampleBufferDelegate = tap;
+SLGSetDelegate(vo, @selector(setSampleBufferDelegate:queue:), current,
+vo.sampleBufferCallbackQueue);
 }
 
 SLGLog(@"addOutput: AVCaptureVideoDataOutput (realtime)");
@@ -367,8 +369,7 @@ if (!pb) {
 return;
 }
 
-CMFormatDescriptionRef fmt =
-(__bridge CMFormatDescriptionRef)connection.inputPorts.firstObject.formatDescription;
+CMFormatDescriptionRef fmt = connection.inputPorts.firstObject.formatDescription;
 CMSampleBufferRef sb = SLGStillSampleBuffer(pb, fmt);
 CVPixelBufferRelease(pb);
 
