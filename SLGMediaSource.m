@@ -54,7 +54,7 @@ CVPixelBufferRef _current;
 CVPixelBufferRef _still;
 CMTime _cursor;
 CMTime _lastPTS;
-uint8_t _rotation;
+uint16_t _rotation;
 }
 
 + (instancetype)shared {
@@ -356,8 +356,9 @@ if (!tmp) return NO;
 
 vImage_Buffer tb = { tmp, th, tw, tw * 4 };
 uint8_t deg = (_rotation == 90) ? kRotate90DegreesClockwise : kRotate270DegreesClockwise;
+uint8_t backgroundColor[4] = {0, 0, 0, 0};
 
-if (vImageRotate90_ARGB8888(sb, &tb, deg, NULL, kvImageNoFlags) != kvImageNoError) {
+if (vImageRotate90_ARGB8888(sb, &tb, deg, backgroundColor, kvImageNoFlags) != kvImageNoError) {
 free(tmp);
 return NO;
 }
